@@ -44,11 +44,13 @@ def main():
     ap.add_argument("--config-dir", default="configs")
     ap.add_argument("--short-names", action="store_true",
                     help="drop the clab-<lab>- prefix so nodes are reachable as leaf-01, spine-01")
+    ap.add_argument("--max-nodes", type=int,
+                    help="keep at most N switches: every spine first, then one leaf of each model, then the rest")
     ap.add_argument("--nodes", help="comma-separated node names to keep, e.g. spine-01,spine-02,leaf-01,leaf-02")
     a = ap.parse_args()
 
     # 1. split the combined file per device (SR OS devices are skipped)
-    devices, skipped, cur = {}, [], None
+    devices, models, skipped, cur = {}, {}, [], None
     with open(a.configs, encoding="utf-8") as f:
         for raw in f:
             line = raw.rstrip("\n")
@@ -57,6 +59,7 @@ def main():
                 if m.group(3) == "SR Linux":
                     cur = m.group(1)
                     devices[cur] = []
+                    models[cur] = m.group(2).strip()
                 else:
                     cur = None
                     skipped.append(m.group(1))
@@ -123,6 +126,47 @@ def main():
         for n in list(nodes):
             if n not in keep:
                 del nodes[n]
+    if a.max_nodes and len(nodes) > a.max_nodes:
+        names = list(nodes)
+        model = lambda n: models.get(n) or str(nodes[n].get("type", ""))
+        spines = [n for n in names if "spine" in n]
+        leaves = [n for n in names if n not in spines]
+        first_of_model, seen = [], set()
+        for n in leaves:
+            if model(n) not in seen:
+                seen.add(model(n)); first_of_model.append(n)
+        order = spines + first_of_model + [n for n in leaves if n not in first_of_model]
+        keep = order[:a.max_nodes]
+        left_out = [n for n in names if n not in keep]
+        for n in left_out:
+            del nodes[n]
+        print(f"INFO: design has {len(names)} switches; the lab runs {len(keep)} to fit the codespace "
+              f"({', '.join(keep)}). Left out: {', '.join(left_out)}. Use --full for all of them.",
+              file=sys.stderr)
+        # Drop ports and BGP neighbours that point at switches left out of the lab,
+        # so the switches that run show clean sessions instead of ones stuck in "connect".
+        import ipaddress
+        for host in keep:
+            path = outdir / f"{host}.cli"
+            if not path.exists():
+                continue
+            lines = path.read_text(encoding="utf-8").splitlines()
+            desc, addr = {}, {}
+            for l in lines:
+                m = re.match(r'^set / interface (ethernet-\S+) description "to (\S+) ', l)
+                if m: desc[m.group(1)] = m.group(2)
+                m = re.match(r"^set / interface (ethernet-\S+) subinterface 0 ipv4 address (\S+)/31", l)
+                if m: addr[m.group(1)] = m.group(2)
+            gone_ifs = {i for i, peer in desc.items() if peer in left_out}
+            gone_ips = set()
+            for i in gone_ifs:
+                if i in addr:
+                    ip = int(ipaddress.IPv4Address(addr[i]))
+                    gone_ips.add(str(ipaddress.IPv4Address(ip ^ 1)))
+            kept_lines = [l for l in lines
+                          if not any(re.search(rf"interface {re.escape(i)}(\.0)?(\s|$)", l) for i in gone_ifs)
+                          and not any(f" neighbor {ip} " in l + " " for ip in gone_ips)]
+            path.write_text("\n".join(kept_lines) + "\n", encoding="utf-8")
     if a.image:
         t.setdefault("kinds", {}).setdefault("nokia_srlinux", {})["image"] = a.image
     for n, spec in nodes.items():
@@ -130,7 +174,7 @@ def main():
             spec["startup-config"] = f"{a.config_dir}/{n}.cli"
         else:
             print(f"WARN: node {n} has no SR Linux config - it will boot empty", file=sys.stderr)
-    extra = sorted(h for h in devices if h not in nodes and not a.nodes)
+    extra = sorted(h for h in devices if h not in nodes and not a.nodes and not a.max_nodes)
     if extra:
         print("WARN: configs with no matching node (hostname pattern differs?): " + ", ".join(extra), file=sys.stderr)
     if fixed:

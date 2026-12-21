@@ -1,20 +1,24 @@
 #!/usr/bin/env bash
 # Lab 5: builds the lab from your Fabric-Builder exports and starts it.
 #   ./build-lab.sh             your files in exports/
-#   ./build-lab.sh --light     4 switches instead of 8
+#   ./build-lab.sh             at most MAX_SWITCHES switches (lab.env), so it fits a 4-core codespace
+#   ./build-lab.sh --full      every switch in the design (needs a bigger machine)
+#   ./build-lab.sh --light     the 4 switches named in lab.env
 #   ./build-lab.sh --example   the facilitator's files in examples/
 set -euo pipefail
 cd "$(dirname "$0")"
 source ./lab.env
 
-dir=exports; extra=()
+dir=exports; extra=(); full=no; light=no
 for arg in "$@"; do
   case "$arg" in
-    --light)   extra+=(--nodes "$LIGHT_NODES") ;;
+    --light)   light=yes; extra+=(--nodes "$LIGHT_NODES") ;;
+    --full)    full=yes ;;
     --example) dir=examples ;;
-    *) echo "Unknown option: $arg (use --light and/or --example)"; exit 1 ;;
+    *) echo "Unknown option: $arg (use --full, --light and/or --example)"; exit 1 ;;
   esac
 done
+if [[ $full == no && $light == no ]]; then extra+=(--max-nodes "${MAX_SWITCHES:-5}"); fi
 
 shopt -s nullglob
 # Newest file wins, so you can drag in a fresh export without deleting the old one.

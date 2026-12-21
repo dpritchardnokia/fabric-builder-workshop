@@ -4,8 +4,8 @@ Run the workshop labs in your browser. Nothing to install, any Mac or Windows la
 
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/OWNER/fabric-builder-workshop?quickstart=1)
 
-Machine: 8 cores, 32 GB RAM (8 SR Linux switches need it). With a free personal GitHub account a
-4-hour workshop uses about 32 of the 120 free core hours you get each month.
+Machine: 4 cores, 16 GB RAM, which runs up to 5 SR Linux switches. With a free personal GitHub
+account a 4-hour workshop uses about 16 of the 120 free core hours you get each month.
 
 ## Before the workshop (Lab 0, about 10 minutes)
 
@@ -30,8 +30,8 @@ Machine: 8 cores, 32 GB RAM (8 SR Linux switches need it). With a free personal 
 3. In the terminal:
 
    ```bash
-   ./build-lab.sh            # 8 switches
-   ./build-lab.sh --light    # 4 switches, if the full lab is slow
+   ./build-lab.sh            # up to 5 switches: both spines and one leaf of each model
+   ./build-lab.sh --full     # every switch (needs more than a 4-core codespace)
    ./build-lab.sh --example  # the facilitator's example files, if yours don't work
    ```
 
@@ -42,8 +42,8 @@ Machine: 8 cores, 32 GB RAM (8 SR Linux switches need it). With a free personal 
 
 | File | Purpose |
 | --- | --- |
-| `.devcontainer/devcontainer.json` | Containerlab 0.83.0 dev container, 8 cores / 32 GB |
-| `lab.env` | SR Linux image tag and the light-lab switch list |
+| `.devcontainer/devcontainer.json` | Containerlab 0.83.0 dev container, 4 cores / 16 GB |
+| `lab.env` | SR Linux image tag, the most switches to start, and the light-lab list |
 | `check.sh` | Lab 0 check, pulls the SR Linux image |
 | `build-lab.sh` | Builds the lab from your exports and deploys it |
 | `reset-lab.sh` | Stops the lab and clears `exports` so you can start again |
@@ -61,5 +61,5 @@ so a codespace stops instead of charging you when the free hours run out.
 2. Open the example design. Download Designer > Export > Containerlab, then Send to Implementation
    (choose Replace) and download Config > SR Linux > Download all configs.
 3. In a codespace: `./reset-lab.sh`, drag both files into `exports`, run `./build-lab.sh`.
-   There should be no NOTE about an older release, and every switch should come up.
+   There should be no NOTE about an older release, and every switch it starts should come up.
 4. Run `./save-example.sh`. It refuses configs from an older release, then saves and pushes.
