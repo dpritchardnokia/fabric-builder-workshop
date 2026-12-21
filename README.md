@@ -2,7 +2,7 @@
 
 Run the workshop labs in your browser. Nothing to install, any Mac or Windows laptop.
 
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/OWNER/fabric-builder-workshop?quickstart=1)
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/dpritchardnokia/fabric-builder-workshop?quickstart=1)
 
 Machine: 4 cores, 16 GB RAM, which runs up to 5 SR Linux switches. With a free personal GitHub
 account a 4-hour workshop uses about 16 of the 120 free core hours you get each month.
