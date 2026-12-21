@@ -1,0 +1,699 @@
+==============================================================================
+SAMPLE CONFIGURATION
+Example: 3-stage leaf-spine
+==============================================================================
+Covers hostname, management address, loopback, fabric interfaces and
+eBGP neighbors - everything the link table and the address plan
+actually determine. Routing policy is the exception: both dialects get
+a default-reject fabric-export advertising only host routes out of the
+loopback pool, and a default-accept fabric-import, because without a
+policy the loopbacks are never advertised.
+Check every command against the documentation for your release.
+
+
+------------------------------------------------------------------------------
+spine-01   (Spine, 7220 IXR-H4)
+------------------------------------------------------------------------------
+# spine-01  -  7220 IXR-H4  (SR Linux)
+# Leaf names differ between releases. Check these against the
+# configuration guide for the release you are running.
+# Enter candidate mode, apply, then commit.
+
+enter candidate
+
+# Hostname
+set / system name host-name spine-01
+
+# Management - out-of-band, in the mgmt network-instance
+set / interface mgmt0 admin-state enable
+set / interface mgmt0 subinterface 0 admin-state enable
+set / interface mgmt0 subinterface 0 ipv4 admin-state enable
+set / interface mgmt0 subinterface 0 ipv4 address 10.0.8.2/24
+set / network-instance mgmt type ip-vrf
+set / network-instance mgmt admin-state enable
+set / network-instance mgmt interface mgmt0.0
+set / network-instance mgmt next-hop-groups group mgmt-gw nexthop 1 ip-address 10.0.8.1
+set / network-instance mgmt static-routes route 0.0.0.0/0 next-hop-group mgmt-gw
+
+# Loopback - system0 is the fabric loopback on SR Linux
+set / interface system0 admin-state enable
+set / interface system0 subinterface 0 admin-state enable
+set / interface system0 subinterface 0 ipv4 admin-state enable
+set / interface system0 subinterface 0 ipv4 address 10.0.0.1/32
+set / network-instance default type default
+set / network-instance default admin-state enable
+set / network-instance default interface system0.0
+
+# Fabric interfaces - one per cable in the pull sheet
+#   -> leaf-01:ethernet-1/31  (400G)
+set / interface ethernet-1/1 admin-state enable
+set / interface ethernet-1/1 description "to leaf-01 ethernet-1/31"
+set / interface ethernet-1/1 subinterface 0 admin-state enable
+set / interface ethernet-1/1 subinterface 0 ipv4 admin-state enable
+set / interface ethernet-1/1 subinterface 0 ipv4 address 10.0.4.1/31
+set / network-instance default interface ethernet-1/1.0
+#   -> leaf-02:ethernet-1/31  (400G)
+set / interface ethernet-1/2 admin-state enable
+set / interface ethernet-1/2 description "to leaf-02 ethernet-1/31"
+set / interface ethernet-1/2 subinterface 0 admin-state enable
+set / interface ethernet-1/2 subinterface 0 ipv4 admin-state enable
+set / interface ethernet-1/2 subinterface 0 ipv4 address 10.0.4.5/31
+set / network-instance default interface ethernet-1/2.0
+#   -> leaf-03:ethernet-1/29  (400G)
+set / interface ethernet-1/3 admin-state enable
+set / interface ethernet-1/3 description "to leaf-03 ethernet-1/29"
+set / interface ethernet-1/3 subinterface 0 admin-state enable
+set / interface ethernet-1/3 subinterface 0 ipv4 admin-state enable
+set / interface ethernet-1/3 subinterface 0 ipv4 address 10.0.4.9/31
+set / network-instance default interface ethernet-1/3.0
+#   -> leaf-04:ethernet-1/29  (400G)
+set / interface ethernet-1/4 admin-state enable
+set / interface ethernet-1/4 description "to leaf-04 ethernet-1/29"
+set / interface ethernet-1/4 subinterface 0 admin-state enable
+set / interface ethernet-1/4 subinterface 0 ipv4 admin-state enable
+set / interface ethernet-1/4 subinterface 0 ipv4 address 10.0.4.13/31
+set / network-instance default interface ethernet-1/4.0
+#   -> leaf-05:ethernet-1/31  (100G)
+set / interface ethernet-1/5 admin-state enable
+set / interface ethernet-1/5 description "to leaf-05 ethernet-1/31"
+set / interface ethernet-1/5 subinterface 0 admin-state enable
+set / interface ethernet-1/5 subinterface 0 ipv4 admin-state enable
+set / interface ethernet-1/5 subinterface 0 ipv4 address 10.0.4.17/31
+set / network-instance default interface ethernet-1/5.0
+#   -> leaf-06:ethernet-1/31  (100G)
+set / interface ethernet-1/6 admin-state enable
+set / interface ethernet-1/6 description "to leaf-06 ethernet-1/31"
+set / interface ethernet-1/6 subinterface 0 admin-state enable
+set / interface ethernet-1/6 subinterface 0 ipv4 admin-state enable
+set / interface ethernet-1/6 subinterface 0 ipv4 address 10.0.4.21/31
+set / network-instance default interface ethernet-1/6.0
+
+# Autonomous system and router ID
+set / network-instance default protocols bgp admin-state enable
+set / network-instance default protocols bgp autonomous-system 64512
+set / network-instance default protocols bgp router-id 10.0.0.1
+
+# eBGP neighbors - one per fabric link
+set / routing-policy prefix-set system prefix 10.0.0.0/24 mask-length-range 32..32
+set / routing-policy policy fabric-export default-action policy-result reject
+set / routing-policy policy fabric-export statement 10 match prefix prefix-set system
+set / routing-policy policy fabric-export statement 10 action policy-result accept
+set / routing-policy policy fabric-import default-action policy-result accept
+set / network-instance default protocols bgp group fabric admin-state enable
+set / network-instance default protocols bgp group fabric export-policy [ fabric-export ]
+set / network-instance default protocols bgp group fabric import-policy [ fabric-import ]
+set / network-instance default protocols bgp group fabric afi-safi ipv4-unicast admin-state enable
+set / network-instance default protocols bgp neighbor 10.0.4.0 peer-group fabric
+set / network-instance default protocols bgp neighbor 10.0.4.0 peer-as 64513
+#   leaf-01 via ethernet-1/1
+set / network-instance default protocols bgp neighbor 10.0.4.4 peer-group fabric
+set / network-instance default protocols bgp neighbor 10.0.4.4 peer-as 64514
+#   leaf-02 via ethernet-1/2
+set / network-instance default protocols bgp neighbor 10.0.4.8 peer-group fabric
+set / network-instance default protocols bgp neighbor 10.0.4.8 peer-as 64515
+#   leaf-03 via ethernet-1/3
+set / network-instance default protocols bgp neighbor 10.0.4.12 peer-group fabric
+set / network-instance default protocols bgp neighbor 10.0.4.12 peer-as 64516
+#   leaf-04 via ethernet-1/4
+set / network-instance default protocols bgp neighbor 10.0.4.16 peer-group fabric
+set / network-instance default protocols bgp neighbor 10.0.4.16 peer-as 64517
+#   leaf-05 via ethernet-1/5
+set / network-instance default protocols bgp neighbor 10.0.4.20 peer-group fabric
+set / network-instance default protocols bgp neighbor 10.0.4.20 peer-as 64518
+#   leaf-06 via ethernet-1/6
+#   fabric-export is default-reject and advertises only 32-bit prefixes
+#   out of 10.0.0.0/24. fabric-import accepts everything.
+
+commit stay
+
+
+------------------------------------------------------------------------------
+spine-02   (Spine, 7220 IXR-H4)
+------------------------------------------------------------------------------
+# spine-02  -  7220 IXR-H4  (SR Linux)
+# Leaf names differ between releases. Check these against the
+# configuration guide for the release you are running.
+# Enter candidate mode, apply, then commit.
+
+enter candidate
+
+# Hostname
+set / system name host-name spine-02
+
+# Management - out-of-band, in the mgmt network-instance
+set / interface mgmt0 admin-state enable
+set / interface mgmt0 subinterface 0 admin-state enable
+set / interface mgmt0 subinterface 0 ipv4 admin-state enable
+set / interface mgmt0 subinterface 0 ipv4 address 10.0.8.3/24
+set / network-instance mgmt type ip-vrf
+set / network-instance mgmt admin-state enable
+set / network-instance mgmt interface mgmt0.0
+set / network-instance mgmt next-hop-groups group mgmt-gw nexthop 1 ip-address 10.0.8.1
+set / network-instance mgmt static-routes route 0.0.0.0/0 next-hop-group mgmt-gw
+
+# Loopback - system0 is the fabric loopback on SR Linux
+set / interface system0 admin-state enable
+set / interface system0 subinterface 0 admin-state enable
+set / interface system0 subinterface 0 ipv4 admin-state enable
+set / interface system0 subinterface 0 ipv4 address 10.0.0.2/32
+set / network-instance default type default
+set / network-instance default admin-state enable
+set / network-instance default interface system0.0
+
+# Fabric interfaces - one per cable in the pull sheet
+#   -> leaf-01:ethernet-1/32  (400G)
+set / interface ethernet-1/1 admin-state enable
+set / interface ethernet-1/1 description "to leaf-01 ethernet-1/32"
+set / interface ethernet-1/1 subinterface 0 admin-state enable
+set / interface ethernet-1/1 subinterface 0 ipv4 admin-state enable
+set / interface ethernet-1/1 subinterface 0 ipv4 address 10.0.4.3/31
+set / network-instance default interface ethernet-1/1.0
+#   -> leaf-02:ethernet-1/32  (400G)
+set / interface ethernet-1/2 admin-state enable
+set / interface ethernet-1/2 description "to leaf-02 ethernet-1/32"
+set / interface ethernet-1/2 subinterface 0 admin-state enable
+set / interface ethernet-1/2 subinterface 0 ipv4 admin-state enable
+set / interface ethernet-1/2 subinterface 0 ipv4 address 10.0.4.7/31
+set / network-instance default interface ethernet-1/2.0
+#   -> leaf-03:ethernet-1/30  (400G)
+set / interface ethernet-1/3 admin-state enable
+set / interface ethernet-1/3 description "to leaf-03 ethernet-1/30"
+set / interface ethernet-1/3 subinterface 0 admin-state enable
+set / interface ethernet-1/3 subinterface 0 ipv4 admin-state enable
+set / interface ethernet-1/3 subinterface 0 ipv4 address 10.0.4.11/31
+set / network-instance default interface ethernet-1/3.0
+#   -> leaf-04:ethernet-1/30  (400G)
+set / interface ethernet-1/4 admin-state enable
+set / interface ethernet-1/4 description "to leaf-04 ethernet-1/30"
+set / interface ethernet-1/4 subinterface 0 admin-state enable
+set / interface ethernet-1/4 subinterface 0 ipv4 admin-state enable
+set / interface ethernet-1/4 subinterface 0 ipv4 address 10.0.4.15/31
+set / network-instance default interface ethernet-1/4.0
+#   -> leaf-05:ethernet-1/32  (100G)
+set / interface ethernet-1/5 admin-state enable
+set / interface ethernet-1/5 description "to leaf-05 ethernet-1/32"
+set / interface ethernet-1/5 subinterface 0 admin-state enable
+set / interface ethernet-1/5 subinterface 0 ipv4 admin-state enable
+set / interface ethernet-1/5 subinterface 0 ipv4 address 10.0.4.19/31
+set / network-instance default interface ethernet-1/5.0
+#   -> leaf-06:ethernet-1/32  (100G)
+set / interface ethernet-1/6 admin-state enable
+set / interface ethernet-1/6 description "to leaf-06 ethernet-1/32"
+set / interface ethernet-1/6 subinterface 0 admin-state enable
+set / interface ethernet-1/6 subinterface 0 ipv4 admin-state enable
+set / interface ethernet-1/6 subinterface 0 ipv4 address 10.0.4.23/31
+set / network-instance default interface ethernet-1/6.0
+
+# Autonomous system and router ID
+set / network-instance default protocols bgp admin-state enable
+set / network-instance default protocols bgp autonomous-system 64512
+set / network-instance default protocols bgp router-id 10.0.0.2
+
+# eBGP neighbors - one per fabric link
+set / routing-policy prefix-set system prefix 10.0.0.0/24 mask-length-range 32..32
+set / routing-policy policy fabric-export default-action policy-result reject
+set / routing-policy policy fabric-export statement 10 match prefix prefix-set system
+set / routing-policy policy fabric-export statement 10 action policy-result accept
+set / routing-policy policy fabric-import default-action policy-result accept
+set / network-instance default protocols bgp group fabric admin-state enable
+set / network-instance default protocols bgp group fabric export-policy [ fabric-export ]
+set / network-instance default protocols bgp group fabric import-policy [ fabric-import ]
+set / network-instance default protocols bgp group fabric afi-safi ipv4-unicast admin-state enable
+set / network-instance default protocols bgp neighbor 10.0.4.2 peer-group fabric
+set / network-instance default protocols bgp neighbor 10.0.4.2 peer-as 64513
+#   leaf-01 via ethernet-1/1
+set / network-instance default protocols bgp neighbor 10.0.4.6 peer-group fabric
+set / network-instance default protocols bgp neighbor 10.0.4.6 peer-as 64514
+#   leaf-02 via ethernet-1/2
+set / network-instance default protocols bgp neighbor 10.0.4.10 peer-group fabric
+set / network-instance default protocols bgp neighbor 10.0.4.10 peer-as 64515
+#   leaf-03 via ethernet-1/3
+set / network-instance default protocols bgp neighbor 10.0.4.14 peer-group fabric
+set / network-instance default protocols bgp neighbor 10.0.4.14 peer-as 64516
+#   leaf-04 via ethernet-1/4
+set / network-instance default protocols bgp neighbor 10.0.4.18 peer-group fabric
+set / network-instance default protocols bgp neighbor 10.0.4.18 peer-as 64517
+#   leaf-05 via ethernet-1/5
+set / network-instance default protocols bgp neighbor 10.0.4.22 peer-group fabric
+set / network-instance default protocols bgp neighbor 10.0.4.22 peer-as 64518
+#   leaf-06 via ethernet-1/6
+#   fabric-export is default-reject and advertises only 32-bit prefixes
+#   out of 10.0.0.0/24. fabric-import accepts everything.
+
+commit stay
+
+
+------------------------------------------------------------------------------
+leaf-01   (Leaf, 7220 IXR-D5)
+------------------------------------------------------------------------------
+# leaf-01  -  7220 IXR-D5  (SR Linux)
+# Leaf names differ between releases. Check these against the
+# configuration guide for the release you are running.
+# Enter candidate mode, apply, then commit.
+
+enter candidate
+
+# Hostname
+set / system name host-name leaf-01
+
+# Management - out-of-band, in the mgmt network-instance
+set / interface mgmt0 admin-state enable
+set / interface mgmt0 subinterface 0 admin-state enable
+set / interface mgmt0 subinterface 0 ipv4 admin-state enable
+set / interface mgmt0 subinterface 0 ipv4 address 10.0.8.4/24
+set / network-instance mgmt type ip-vrf
+set / network-instance mgmt admin-state enable
+set / network-instance mgmt interface mgmt0.0
+set / network-instance mgmt next-hop-groups group mgmt-gw nexthop 1 ip-address 10.0.8.1
+set / network-instance mgmt static-routes route 0.0.0.0/0 next-hop-group mgmt-gw
+
+# Loopback - system0 is the fabric loopback on SR Linux
+set / interface system0 admin-state enable
+set / interface system0 subinterface 0 admin-state enable
+set / interface system0 subinterface 0 ipv4 admin-state enable
+set / interface system0 subinterface 0 ipv4 address 10.0.0.3/32
+set / network-instance default type default
+set / network-instance default admin-state enable
+set / network-instance default interface system0.0
+
+# Fabric interfaces - one per cable in the pull sheet
+#   -> spine-01:ethernet-1/1  (400G)
+set / interface ethernet-1/31 admin-state enable
+set / interface ethernet-1/31 description "to spine-01 ethernet-1/1"
+set / interface ethernet-1/31 subinterface 0 admin-state enable
+set / interface ethernet-1/31 subinterface 0 ipv4 admin-state enable
+set / interface ethernet-1/31 subinterface 0 ipv4 address 10.0.4.0/31
+set / network-instance default interface ethernet-1/31.0
+#   -> spine-02:ethernet-1/1  (400G)
+set / interface ethernet-1/32 admin-state enable
+set / interface ethernet-1/32 description "to spine-02 ethernet-1/1"
+set / interface ethernet-1/32 subinterface 0 admin-state enable
+set / interface ethernet-1/32 subinterface 0 ipv4 admin-state enable
+set / interface ethernet-1/32 subinterface 0 ipv4 address 10.0.4.2/31
+set / network-instance default interface ethernet-1/32.0
+
+# Autonomous system and router ID
+set / network-instance default protocols bgp admin-state enable
+set / network-instance default protocols bgp autonomous-system 64513
+set / network-instance default protocols bgp router-id 10.0.0.3
+
+# eBGP neighbors - one per fabric link
+set / routing-policy prefix-set system prefix 10.0.0.0/24 mask-length-range 32..32
+set / routing-policy policy fabric-export default-action policy-result reject
+set / routing-policy policy fabric-export statement 10 match prefix prefix-set system
+set / routing-policy policy fabric-export statement 10 action policy-result accept
+set / routing-policy policy fabric-import default-action policy-result accept
+set / network-instance default protocols bgp group fabric admin-state enable
+set / network-instance default protocols bgp group fabric export-policy [ fabric-export ]
+set / network-instance default protocols bgp group fabric import-policy [ fabric-import ]
+set / network-instance default protocols bgp group fabric afi-safi ipv4-unicast admin-state enable
+set / network-instance default protocols bgp neighbor 10.0.4.1 peer-group fabric
+set / network-instance default protocols bgp neighbor 10.0.4.1 peer-as 64512
+#   spine-01 via ethernet-1/31
+set / network-instance default protocols bgp neighbor 10.0.4.3 peer-group fabric
+set / network-instance default protocols bgp neighbor 10.0.4.3 peer-as 64512
+#   spine-02 via ethernet-1/32
+#   fabric-export is default-reject and advertises only 32-bit prefixes
+#   out of 10.0.0.0/24. fabric-import accepts everything.
+
+commit stay
+
+
+------------------------------------------------------------------------------
+leaf-02   (Leaf, 7220 IXR-D5)
+------------------------------------------------------------------------------
+# leaf-02  -  7220 IXR-D5  (SR Linux)
+# Leaf names differ between releases. Check these against the
+# configuration guide for the release you are running.
+# Enter candidate mode, apply, then commit.
+
+enter candidate
+
+# Hostname
+set / system name host-name leaf-02
+
+# Management - out-of-band, in the mgmt network-instance
+set / interface mgmt0 admin-state enable
+set / interface mgmt0 subinterface 0 admin-state enable
+set / interface mgmt0 subinterface 0 ipv4 admin-state enable
+set / interface mgmt0 subinterface 0 ipv4 address 10.0.8.5/24
+set / network-instance mgmt type ip-vrf
+set / network-instance mgmt admin-state enable
+set / network-instance mgmt interface mgmt0.0
+set / network-instance mgmt next-hop-groups group mgmt-gw nexthop 1 ip-address 10.0.8.1
+set / network-instance mgmt static-routes route 0.0.0.0/0 next-hop-group mgmt-gw
+
+# Loopback - system0 is the fabric loopback on SR Linux
+set / interface system0 admin-state enable
+set / interface system0 subinterface 0 admin-state enable
+set / interface system0 subinterface 0 ipv4 admin-state enable
+set / interface system0 subinterface 0 ipv4 address 10.0.0.4/32
+set / network-instance default type default
+set / network-instance default admin-state enable
+set / network-instance default interface system0.0
+
+# Fabric interfaces - one per cable in the pull sheet
+#   -> spine-01:ethernet-1/2  (400G)
+set / interface ethernet-1/31 admin-state enable
+set / interface ethernet-1/31 description "to spine-01 ethernet-1/2"
+set / interface ethernet-1/31 subinterface 0 admin-state enable
+set / interface ethernet-1/31 subinterface 0 ipv4 admin-state enable
+set / interface ethernet-1/31 subinterface 0 ipv4 address 10.0.4.4/31
+set / network-instance default interface ethernet-1/31.0
+#   -> spine-02:ethernet-1/2  (400G)
+set / interface ethernet-1/32 admin-state enable
+set / interface ethernet-1/32 description "to spine-02 ethernet-1/2"
+set / interface ethernet-1/32 subinterface 0 admin-state enable
+set / interface ethernet-1/32 subinterface 0 ipv4 admin-state enable
+set / interface ethernet-1/32 subinterface 0 ipv4 address 10.0.4.6/31
+set / network-instance default interface ethernet-1/32.0
+
+# Autonomous system and router ID
+set / network-instance default protocols bgp admin-state enable
+set / network-instance default protocols bgp autonomous-system 64514
+set / network-instance default protocols bgp router-id 10.0.0.4
+
+# eBGP neighbors - one per fabric link
+set / routing-policy prefix-set system prefix 10.0.0.0/24 mask-length-range 32..32
+set / routing-policy policy fabric-export default-action policy-result reject
+set / routing-policy policy fabric-export statement 10 match prefix prefix-set system
+set / routing-policy policy fabric-export statement 10 action policy-result accept
+set / routing-policy policy fabric-import default-action policy-result accept
+set / network-instance default protocols bgp group fabric admin-state enable
+set / network-instance default protocols bgp group fabric export-policy [ fabric-export ]
+set / network-instance default protocols bgp group fabric import-policy [ fabric-import ]
+set / network-instance default protocols bgp group fabric afi-safi ipv4-unicast admin-state enable
+set / network-instance default protocols bgp neighbor 10.0.4.5 peer-group fabric
+set / network-instance default protocols bgp neighbor 10.0.4.5 peer-as 64512
+#   spine-01 via ethernet-1/31
+set / network-instance default protocols bgp neighbor 10.0.4.7 peer-group fabric
+set / network-instance default protocols bgp neighbor 10.0.4.7 peer-as 64512
+#   spine-02 via ethernet-1/32
+#   fabric-export is default-reject and advertises only 32-bit prefixes
+#   out of 10.0.0.0/24. fabric-import accepts everything.
+
+commit stay
+
+
+------------------------------------------------------------------------------
+leaf-03   (Leaf, 7220 IXR-D4)
+------------------------------------------------------------------------------
+# leaf-03  -  7220 IXR-D4  (SR Linux)
+# Leaf names differ between releases. Check these against the
+# configuration guide for the release you are running.
+# Enter candidate mode, apply, then commit.
+
+enter candidate
+
+# Hostname
+set / system name host-name leaf-03
+
+# Management - out-of-band, in the mgmt network-instance
+set / interface mgmt0 admin-state enable
+set / interface mgmt0 subinterface 0 admin-state enable
+set / interface mgmt0 subinterface 0 ipv4 admin-state enable
+set / interface mgmt0 subinterface 0 ipv4 address 10.0.8.6/24
+set / network-instance mgmt type ip-vrf
+set / network-instance mgmt admin-state enable
+set / network-instance mgmt interface mgmt0.0
+set / network-instance mgmt next-hop-groups group mgmt-gw nexthop 1 ip-address 10.0.8.1
+set / network-instance mgmt static-routes route 0.0.0.0/0 next-hop-group mgmt-gw
+
+# Loopback - system0 is the fabric loopback on SR Linux
+set / interface system0 admin-state enable
+set / interface system0 subinterface 0 admin-state enable
+set / interface system0 subinterface 0 ipv4 admin-state enable
+set / interface system0 subinterface 0 ipv4 address 10.0.0.5/32
+set / network-instance default type default
+set / network-instance default admin-state enable
+set / network-instance default interface system0.0
+
+# Fabric interfaces - one per cable in the pull sheet
+#   -> spine-01:ethernet-1/3  (400G)
+set / interface ethernet-1/29 admin-state enable
+set / interface ethernet-1/29 description "to spine-01 ethernet-1/3"
+set / interface ethernet-1/29 subinterface 0 admin-state enable
+set / interface ethernet-1/29 subinterface 0 ipv4 admin-state enable
+set / interface ethernet-1/29 subinterface 0 ipv4 address 10.0.4.8/31
+set / network-instance default interface ethernet-1/29.0
+#   -> spine-02:ethernet-1/3  (400G)
+set / interface ethernet-1/30 admin-state enable
+set / interface ethernet-1/30 description "to spine-02 ethernet-1/3"
+set / interface ethernet-1/30 subinterface 0 admin-state enable
+set / interface ethernet-1/30 subinterface 0 ipv4 admin-state enable
+set / interface ethernet-1/30 subinterface 0 ipv4 address 10.0.4.10/31
+set / network-instance default interface ethernet-1/30.0
+
+# Autonomous system and router ID
+set / network-instance default protocols bgp admin-state enable
+set / network-instance default protocols bgp autonomous-system 64515
+set / network-instance default protocols bgp router-id 10.0.0.5
+
+# eBGP neighbors - one per fabric link
+set / routing-policy prefix-set system prefix 10.0.0.0/24 mask-length-range 32..32
+set / routing-policy policy fabric-export default-action policy-result reject
+set / routing-policy policy fabric-export statement 10 match prefix prefix-set system
+set / routing-policy policy fabric-export statement 10 action policy-result accept
+set / routing-policy policy fabric-import default-action policy-result accept
+set / network-instance default protocols bgp group fabric admin-state enable
+set / network-instance default protocols bgp group fabric export-policy [ fabric-export ]
+set / network-instance default protocols bgp group fabric import-policy [ fabric-import ]
+set / network-instance default protocols bgp group fabric afi-safi ipv4-unicast admin-state enable
+set / network-instance default protocols bgp neighbor 10.0.4.9 peer-group fabric
+set / network-instance default protocols bgp neighbor 10.0.4.9 peer-as 64512
+#   spine-01 via ethernet-1/29
+set / network-instance default protocols bgp neighbor 10.0.4.11 peer-group fabric
+set / network-instance default protocols bgp neighbor 10.0.4.11 peer-as 64512
+#   spine-02 via ethernet-1/30
+#   fabric-export is default-reject and advertises only 32-bit prefixes
+#   out of 10.0.0.0/24. fabric-import accepts everything.
+
+commit stay
+
+
+------------------------------------------------------------------------------
+leaf-04   (Leaf, 7220 IXR-D4)
+------------------------------------------------------------------------------
+# leaf-04  -  7220 IXR-D4  (SR Linux)
+# Leaf names differ between releases. Check these against the
+# configuration guide for the release you are running.
+# Enter candidate mode, apply, then commit.
+
+enter candidate
+
+# Hostname
+set / system name host-name leaf-04
+
+# Management - out-of-band, in the mgmt network-instance
+set / interface mgmt0 admin-state enable
+set / interface mgmt0 subinterface 0 admin-state enable
+set / interface mgmt0 subinterface 0 ipv4 admin-state enable
+set / interface mgmt0 subinterface 0 ipv4 address 10.0.8.7/24
+set / network-instance mgmt type ip-vrf
+set / network-instance mgmt admin-state enable
+set / network-instance mgmt interface mgmt0.0
+set / network-instance mgmt next-hop-groups group mgmt-gw nexthop 1 ip-address 10.0.8.1
+set / network-instance mgmt static-routes route 0.0.0.0/0 next-hop-group mgmt-gw
+
+# Loopback - system0 is the fabric loopback on SR Linux
+set / interface system0 admin-state enable
+set / interface system0 subinterface 0 admin-state enable
+set / interface system0 subinterface 0 ipv4 admin-state enable
+set / interface system0 subinterface 0 ipv4 address 10.0.0.6/32
+set / network-instance default type default
+set / network-instance default admin-state enable
+set / network-instance default interface system0.0
+
+# Fabric interfaces - one per cable in the pull sheet
+#   -> spine-01:ethernet-1/4  (400G)
+set / interface ethernet-1/29 admin-state enable
+set / interface ethernet-1/29 description "to spine-01 ethernet-1/4"
+set / interface ethernet-1/29 subinterface 0 admin-state enable
+set / interface ethernet-1/29 subinterface 0 ipv4 admin-state enable
+set / interface ethernet-1/29 subinterface 0 ipv4 address 10.0.4.12/31
+set / network-instance default interface ethernet-1/29.0
+#   -> spine-02:ethernet-1/4  (400G)
+set / interface ethernet-1/30 admin-state enable
+set / interface ethernet-1/30 description "to spine-02 ethernet-1/4"
+set / interface ethernet-1/30 subinterface 0 admin-state enable
+set / interface ethernet-1/30 subinterface 0 ipv4 admin-state enable
+set / interface ethernet-1/30 subinterface 0 ipv4 address 10.0.4.14/31
+set / network-instance default interface ethernet-1/30.0
+
+# Autonomous system and router ID
+set / network-instance default protocols bgp admin-state enable
+set / network-instance default protocols bgp autonomous-system 64516
+set / network-instance default protocols bgp router-id 10.0.0.6
+
+# eBGP neighbors - one per fabric link
+set / routing-policy prefix-set system prefix 10.0.0.0/24 mask-length-range 32..32
+set / routing-policy policy fabric-export default-action policy-result reject
+set / routing-policy policy fabric-export statement 10 match prefix prefix-set system
+set / routing-policy policy fabric-export statement 10 action policy-result accept
+set / routing-policy policy fabric-import default-action policy-result accept
+set / network-instance default protocols bgp group fabric admin-state enable
+set / network-instance default protocols bgp group fabric export-policy [ fabric-export ]
+set / network-instance default protocols bgp group fabric import-policy [ fabric-import ]
+set / network-instance default protocols bgp group fabric afi-safi ipv4-unicast admin-state enable
+set / network-instance default protocols bgp neighbor 10.0.4.13 peer-group fabric
+set / network-instance default protocols bgp neighbor 10.0.4.13 peer-as 64512
+#   spine-01 via ethernet-1/29
+set / network-instance default protocols bgp neighbor 10.0.4.15 peer-group fabric
+set / network-instance default protocols bgp neighbor 10.0.4.15 peer-as 64512
+#   spine-02 via ethernet-1/30
+#   fabric-export is default-reject and advertises only 32-bit prefixes
+#   out of 10.0.0.0/24. fabric-import accepts everything.
+
+commit stay
+
+
+------------------------------------------------------------------------------
+leaf-05   (Leaf, 7220 IXR-D3L)
+------------------------------------------------------------------------------
+# leaf-05  -  7220 IXR-D3L  (SR Linux)
+# Leaf names differ between releases. Check these against the
+# configuration guide for the release you are running.
+# Enter candidate mode, apply, then commit.
+
+enter candidate
+
+# Hostname
+set / system name host-name leaf-05
+
+# Management - out-of-band, in the mgmt network-instance
+set / interface mgmt0 admin-state enable
+set / interface mgmt0 subinterface 0 admin-state enable
+set / interface mgmt0 subinterface 0 ipv4 admin-state enable
+set / interface mgmt0 subinterface 0 ipv4 address 10.0.8.8/24
+set / network-instance mgmt type ip-vrf
+set / network-instance mgmt admin-state enable
+set / network-instance mgmt interface mgmt0.0
+set / network-instance mgmt next-hop-groups group mgmt-gw nexthop 1 ip-address 10.0.8.1
+set / network-instance mgmt static-routes route 0.0.0.0/0 next-hop-group mgmt-gw
+
+# Loopback - system0 is the fabric loopback on SR Linux
+set / interface system0 admin-state enable
+set / interface system0 subinterface 0 admin-state enable
+set / interface system0 subinterface 0 ipv4 admin-state enable
+set / interface system0 subinterface 0 ipv4 address 10.0.0.7/32
+set / network-instance default type default
+set / network-instance default admin-state enable
+set / network-instance default interface system0.0
+
+# Fabric interfaces - one per cable in the pull sheet
+#   -> spine-01:ethernet-1/5  (100G)
+set / interface ethernet-1/31 admin-state enable
+set / interface ethernet-1/31 description "to spine-01 ethernet-1/5"
+set / interface ethernet-1/31 subinterface 0 admin-state enable
+set / interface ethernet-1/31 subinterface 0 ipv4 admin-state enable
+set / interface ethernet-1/31 subinterface 0 ipv4 address 10.0.4.16/31
+set / network-instance default interface ethernet-1/31.0
+#   -> spine-02:ethernet-1/5  (100G)
+set / interface ethernet-1/32 admin-state enable
+set / interface ethernet-1/32 description "to spine-02 ethernet-1/5"
+set / interface ethernet-1/32 subinterface 0 admin-state enable
+set / interface ethernet-1/32 subinterface 0 ipv4 admin-state enable
+set / interface ethernet-1/32 subinterface 0 ipv4 address 10.0.4.18/31
+set / network-instance default interface ethernet-1/32.0
+
+# Autonomous system and router ID
+set / network-instance default protocols bgp admin-state enable
+set / network-instance default protocols bgp autonomous-system 64517
+set / network-instance default protocols bgp router-id 10.0.0.7
+
+# eBGP neighbors - one per fabric link
+set / routing-policy prefix-set system prefix 10.0.0.0/24 mask-length-range 32..32
+set / routing-policy policy fabric-export default-action policy-result reject
+set / routing-policy policy fabric-export statement 10 match prefix prefix-set system
+set / routing-policy policy fabric-export statement 10 action policy-result accept
+set / routing-policy policy fabric-import default-action policy-result accept
+set / network-instance default protocols bgp group fabric admin-state enable
+set / network-instance default protocols bgp group fabric export-policy [ fabric-export ]
+set / network-instance default protocols bgp group fabric import-policy [ fabric-import ]
+set / network-instance default protocols bgp group fabric afi-safi ipv4-unicast admin-state enable
+set / network-instance default protocols bgp neighbor 10.0.4.17 peer-group fabric
+set / network-instance default protocols bgp neighbor 10.0.4.17 peer-as 64512
+#   spine-01 via ethernet-1/31
+set / network-instance default protocols bgp neighbor 10.0.4.19 peer-group fabric
+set / network-instance default protocols bgp neighbor 10.0.4.19 peer-as 64512
+#   spine-02 via ethernet-1/32
+#   fabric-export is default-reject and advertises only 32-bit prefixes
+#   out of 10.0.0.0/24. fabric-import accepts everything.
+
+commit stay
+
+
+------------------------------------------------------------------------------
+leaf-06   (Leaf, 7220 IXR-D3L)
+------------------------------------------------------------------------------
+# leaf-06  -  7220 IXR-D3L  (SR Linux)
+# Leaf names differ between releases. Check these against the
+# configuration guide for the release you are running.
+# Enter candidate mode, apply, then commit.
+
+enter candidate
+
+# Hostname
+set / system name host-name leaf-06
+
+# Management - out-of-band, in the mgmt network-instance
+set / interface mgmt0 admin-state enable
+set / interface mgmt0 subinterface 0 admin-state enable
+set / interface mgmt0 subinterface 0 ipv4 admin-state enable
+set / interface mgmt0 subinterface 0 ipv4 address 10.0.8.9/24
+set / network-instance mgmt type ip-vrf
+set / network-instance mgmt admin-state enable
+set / network-instance mgmt interface mgmt0.0
+set / network-instance mgmt next-hop-groups group mgmt-gw nexthop 1 ip-address 10.0.8.1
+set / network-instance mgmt static-routes route 0.0.0.0/0 next-hop-group mgmt-gw
+
+# Loopback - system0 is the fabric loopback on SR Linux
+set / interface system0 admin-state enable
+set / interface system0 subinterface 0 admin-state enable
+set / interface system0 subinterface 0 ipv4 admin-state enable
+set / interface system0 subinterface 0 ipv4 address 10.0.0.8/32
+set / network-instance default type default
+set / network-instance default admin-state enable
+set / network-instance default interface system0.0
+
+# Fabric interfaces - one per cable in the pull sheet
+#   -> spine-01:ethernet-1/6  (100G)
+set / interface ethernet-1/31 admin-state enable
+set / interface ethernet-1/31 description "to spine-01 ethernet-1/6"
+set / interface ethernet-1/31 subinterface 0 admin-state enable
+set / interface ethernet-1/31 subinterface 0 ipv4 admin-state enable
+set / interface ethernet-1/31 subinterface 0 ipv4 address 10.0.4.20/31
+set / network-instance default interface ethernet-1/31.0
+#   -> spine-02:ethernet-1/6  (100G)
+set / interface ethernet-1/32 admin-state enable
+set / interface ethernet-1/32 description "to spine-02 ethernet-1/6"
+set / interface ethernet-1/32 subinterface 0 admin-state enable
+set / interface ethernet-1/32 subinterface 0 ipv4 admin-state enable
+set / interface ethernet-1/32 subinterface 0 ipv4 address 10.0.4.22/31
+set / network-instance default interface ethernet-1/32.0
+
+# Autonomous system and router ID
+set / network-instance default protocols bgp admin-state enable
+set / network-instance default protocols bgp autonomous-system 64518
+set / network-instance default protocols bgp router-id 10.0.0.8
+
+# eBGP neighbors - one per fabric link
+set / routing-policy prefix-set system prefix 10.0.0.0/24 mask-length-range 32..32
+set / routing-policy policy fabric-export default-action policy-result reject
+set / routing-policy policy fabric-export statement 10 match prefix prefix-set system
+set / routing-policy policy fabric-export statement 10 action policy-result accept
+set / routing-policy policy fabric-import default-action policy-result accept
+set / network-instance default protocols bgp group fabric admin-state enable
+set / network-instance default protocols bgp group fabric export-policy [ fabric-export ]
+set / network-instance default protocols bgp group fabric import-policy [ fabric-import ]
+set / network-instance default protocols bgp group fabric afi-safi ipv4-unicast admin-state enable
+set / network-instance default protocols bgp neighbor 10.0.4.21 peer-group fabric
+set / network-instance default protocols bgp neighbor 10.0.4.21 peer-as 64512
+#   spine-01 via ethernet-1/31
+set / network-instance default protocols bgp neighbor 10.0.4.23 peer-group fabric
+set / network-instance default protocols bgp neighbor 10.0.4.23 peer-as 64512
+#   spine-02 via ethernet-1/32
+#   fabric-export is default-reject and advertises only 32-bit prefixes
+#   out of 10.0.0.0/24. fabric-import accepts everything.
+
+commit stay

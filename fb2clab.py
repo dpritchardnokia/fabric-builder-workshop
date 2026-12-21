@@ -25,9 +25,12 @@ import sys
 
 import yaml  # pip install pyyaml
 
-HEADER = re.compile(r"^# (\S+) - (.+) \((SR Linux|SR OS)\)\s*$")
-PEER = re.compile(r"^# -> (\S+?):(\S+)")
-IFACE = re.compile(r"^set / interface (ethernet-\S+) admin-state enable")
+HEADER = re.compile(r"^#\s+(\S+)\s+-\s+(.+?)\s+\((SR Linux|SR OS)\)\s*$")
+PEER = re.compile(r"^#\s*->\s*(\S+?):(\S+)")
+IFACE = re.compile(r"^set\s+/\s+interface\s+(ethernet-\S+)\s+admin-state\s+enable")
+KEEP = re.compile(r"^(set|delete)\s")
+GROUP_AFI = re.compile(r"^set / network-instance (\S+) protocols bgp group \S+ afi-safi (\S+) admin-state enable")
+GLOBAL_AFI = re.compile(r"^set / network-instance (\S+) protocols bgp afi-safi (\S+) admin-state enable")
 DROP = re.compile(r"^(enter candidate|commit\b)|interface mgmt0|network-instance mgmt\b")
 
 
@@ -66,6 +69,7 @@ def main():
     outdir = pathlib.Path(a.config_dir)
     outdir.mkdir(exist_ok=True)
     links = set()
+    fixed = set()
     for host, lines in devices.items():
         peer, clean = None, []
         for l in lines:
@@ -77,9 +81,22 @@ def main():
             if m and peer:
                 links.add(tuple(sorted([f"{host}:{m.group(1)}", f"{peer[0]}:{peer[1]}"])))
                 peer = None
-            if not l.strip() or l.lstrip().startswith("#") or DROP.search(l):
+            # keep only CLI commands: drops comments, banners and notes between devices
+            if not KEEP.match(l.strip()) or DROP.search(l):
                 continue
-            clean.append(l)
+            clean.append(l.strip())
+        # SR Linux 26.3 refuses BGP with no address family enabled at the
+        # instance level; Fabric-Builder only enables it per peer group. Add it.
+        have = {GLOBAL_AFI.match(c).groups() for c in clean if GLOBAL_AFI.match(c)}
+        need = []
+        for c in clean:
+            m = GROUP_AFI.match(c)
+            if m and m.groups() not in have:
+                have.add(m.groups())
+                need.append(f"set / network-instance {m.group(1)} protocols bgp afi-safi {m.group(2)} admin-state enable")
+        if need:
+            fixed.add(host)
+            clean += need
         (outdir / f"{host}.cli").write_text("\n".join(clean) + "\n", encoding="utf-8")
 
     # 3. patch the topology
@@ -108,6 +125,9 @@ def main():
     extra = sorted(h for h in devices if h not in nodes and not a.nodes)
     if extra:
         print("WARN: configs with no matching node (hostname pattern differs?): " + ", ".join(extra), file=sys.stderr)
+    if fixed:
+        print(f"INFO: added instance-level BGP address families on {len(fixed)} switches "
+              "(required by SR Linux 26.3)", file=sys.stderr)
     if skipped:
         print("INFO: skipped SR OS devices: " + ", ".join(skipped), file=sys.stderr)
 
