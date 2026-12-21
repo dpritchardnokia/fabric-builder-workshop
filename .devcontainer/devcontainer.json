@@ -1,0 +1,10 @@
+{
+    "name": "Fabric-Builder partner workshop",
+    "image": "ghcr.io/srl-labs/containerlab/devcontainer-dind-slim:0.83.0",
+    "hostRequirements": {
+        "cpus": 4,
+        "memory": "16gb",
+        "storage": "32gb"
+    },
+    "postCreateCommand": "pip install --user --quiet pyyaml && chmod +x check.sh build-lab.sh"
+}
