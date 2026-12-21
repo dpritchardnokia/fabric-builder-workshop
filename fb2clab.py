@@ -31,6 +31,7 @@ IFACE = re.compile(r"^set\s+/\s+interface\s+(ethernet-\S+)\s+admin-state\s+enabl
 KEEP = re.compile(r"^(set|delete)\s")
 GROUP_AFI = re.compile(r"^set / network-instance (\S+) protocols bgp group \S+ afi-safi (\S+) admin-state enable")
 GLOBAL_AFI = re.compile(r"^set / network-instance (\S+) protocols bgp afi-safi (\S+) admin-state enable")
+MULTIPATH = re.compile(r"^(set / network-instance \S+ protocols bgp (?:group \S+ )?afi-safi \S+ multipath) maximum-paths (\d+)$")
 DROP = re.compile(r"^(enter candidate|commit\b)|interface mgmt0|network-instance mgmt\b")
 
 
@@ -70,6 +71,7 @@ def main():
     outdir.mkdir(exist_ok=True)
     links = set()
     fixed = set()
+    mpfixed = set()
     for host, lines in devices.items():
         peer, clean = None, []
         for l in lines:
@@ -84,7 +86,13 @@ def main():
             # keep only CLI commands: drops comments, banners and notes between devices
             if not KEEP.match(l.strip()) or DROP.search(l):
                 continue
-            clean.append(l.strip())
+            l = l.strip()
+            # SR Linux 26.3 wants "multipath ebgp maximum-paths N" (Fabric-Builder v189 writes it without ebgp)
+            mp = MULTIPATH.match(l)
+            if mp:
+                l = f"{mp.group(1)} ebgp maximum-paths {mp.group(2)}"
+                mpfixed.add(host)
+            clean.append(l)
         # SR Linux 26.3 refuses BGP with no address family enabled at the
         # instance level; Fabric-Builder only enables it per peer group. Add it.
         have = {GLOBAL_AFI.match(c).groups() for c in clean if GLOBAL_AFI.match(c)}
@@ -128,6 +136,13 @@ def main():
     if fixed:
         print(f"INFO: added instance-level BGP address families on {len(fixed)} switches "
               "(required by SR Linux 26.3)", file=sys.stderr)
+    if mpfixed:
+        print(f"INFO: rewrote BGP multipath as 'multipath ebgp maximum-paths' on {len(mpfixed)} switches "
+              "(SR Linux 26.3 syntax)", file=sys.stderr)
+    if fixed or mpfixed:
+        print("NOTE: these configs come from a Fabric-Builder release older than fb-v190 and were patched "
+              "to boot. To test the current site, hard-refresh fabric-builder.com and download them again.",
+              file=sys.stderr)
     if skipped:
         print("INFO: skipped SR OS devices: " + ", ".join(skipped), file=sys.stderr)
 

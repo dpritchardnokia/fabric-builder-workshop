@@ -17,23 +17,28 @@ for arg in "$@"; do
 done
 
 shopt -s nullglob
-topos=("$dir"/*.clab.yml "$dir"/*.clab.yaml)
-cfgs=("$dir"/*.txt)
-if [[ ${#topos[@]} -ne 1 ]]; then
-  echo "Put exactly one Containerlab export (.clab.yml) in $dir/ - found ${#topos[@]}."; exit 1
-fi
-if [[ ${#cfgs[@]} -ne 1 ]]; then
-  echo "Put exactly one configs download (.txt) in $dir/ - found ${#cfgs[@]}."; exit 1
-fi
-echo "Topology: ${topos[0]}"
-echo "Configs:  ${cfgs[0]}"
+# Newest file wins, so you can drag in a fresh export without deleting the old one.
+pick() {  # pick <label> <glob...>
+  local label=$1; shift
+  local files=("$@")
+  if [[ ${#files[@]} -eq 0 ]]; then
+    echo "No $label in $dir/. Drag it into the $dir folder in the Explorer." >&2; return 1
+  fi
+  local newest; newest=$(ls -t "${files[@]}" | head -1)
+  for f in "${files[@]}"; do [[ "$f" != "$newest" ]] && echo "  (skipping older $label: $f)" >&2; done
+  echo "$newest"
+}
+topo=$(pick "Containerlab export (.clab.yml)" "$dir"/*.clab.yml "$dir"/*.clab.yaml) || exit 1
+cfg=$(pick "configs download (.txt)" "$dir"/*.txt) || exit 1
+echo "Topology: $topo"
+echo "Configs:  $cfg"
 
-python3 fb2clab.py "${cfgs[0]}" "${topos[0]}" --image "$SRL_IMAGE" \
+python3 fb2clab.py "$cfg" "$topo" --image "$SRL_IMAGE" \
   --out lab.clab.yml --short-names "${extra[@]}"
 
 # Replace any lab already running, then start this one.
 if [[ -f lab.clab.yml ]]; then containerlab destroy -t lab.clab.yml --cleanup >/dev/null 2>&1 || true; fi
 containerlab deploy -t lab.clab.yml
 echo
-echo "Lab is up. Log in with:  ssh admin@leaf-01   (password NokiaSrl1!)"
+echo "Lab is up. Log in with:  ssh admin@leaf-01   (no password; if asked: NokiaSrl1!)"
 echo "Stop it with:            containerlab destroy -t lab.clab.yml --cleanup"

@@ -99,6 +99,9 @@ set / routing-policy policy fabric-export default-action policy-result reject
 set / routing-policy policy fabric-export statement 10 match prefix prefix-set system
 set / routing-policy policy fabric-export statement 10 action policy-result accept
 set / routing-policy policy fabric-import default-action policy-result accept
+set / network-instance default protocols bgp afi-safi ipv4-unicast admin-state enable
+set / network-instance default protocols bgp afi-safi ipv4-unicast multipath allow-multiple-as true
+set / network-instance default protocols bgp afi-safi ipv4-unicast multipath ebgp maximum-paths 64
 set / network-instance default protocols bgp group fabric admin-state enable
 set / network-instance default protocols bgp group fabric export-policy [ fabric-export ]
 set / network-instance default protocols bgp group fabric import-policy [ fabric-import ]
@@ -215,6 +218,9 @@ set / routing-policy policy fabric-export default-action policy-result reject
 set / routing-policy policy fabric-export statement 10 match prefix prefix-set system
 set / routing-policy policy fabric-export statement 10 action policy-result accept
 set / routing-policy policy fabric-import default-action policy-result accept
+set / network-instance default protocols bgp afi-safi ipv4-unicast admin-state enable
+set / network-instance default protocols bgp afi-safi ipv4-unicast multipath allow-multiple-as true
+set / network-instance default protocols bgp afi-safi ipv4-unicast multipath ebgp maximum-paths 64
 set / network-instance default protocols bgp group fabric admin-state enable
 set / network-instance default protocols bgp group fabric export-policy [ fabric-export ]
 set / network-instance default protocols bgp group fabric import-policy [ fabric-import ]
@@ -303,6 +309,9 @@ set / routing-policy policy fabric-export default-action policy-result reject
 set / routing-policy policy fabric-export statement 10 match prefix prefix-set system
 set / routing-policy policy fabric-export statement 10 action policy-result accept
 set / routing-policy policy fabric-import default-action policy-result accept
+set / network-instance default protocols bgp afi-safi ipv4-unicast admin-state enable
+set / network-instance default protocols bgp afi-safi ipv4-unicast multipath allow-multiple-as true
+set / network-instance default protocols bgp afi-safi ipv4-unicast multipath ebgp maximum-paths 64
 set / network-instance default protocols bgp group fabric admin-state enable
 set / network-instance default protocols bgp group fabric export-policy [ fabric-export ]
 set / network-instance default protocols bgp group fabric import-policy [ fabric-import ]
@@ -379,6 +388,9 @@ set / routing-policy policy fabric-export default-action policy-result reject
 set / routing-policy policy fabric-export statement 10 match prefix prefix-set system
 set / routing-policy policy fabric-export statement 10 action policy-result accept
 set / routing-policy policy fabric-import default-action policy-result accept
+set / network-instance default protocols bgp afi-safi ipv4-unicast admin-state enable
+set / network-instance default protocols bgp afi-safi ipv4-unicast multipath allow-multiple-as true
+set / network-instance default protocols bgp afi-safi ipv4-unicast multipath ebgp maximum-paths 64
 set / network-instance default protocols bgp group fabric admin-state enable
 set / network-instance default protocols bgp group fabric export-policy [ fabric-export ]
 set / network-instance default protocols bgp group fabric import-policy [ fabric-import ]
@@ -455,6 +467,9 @@ set / routing-policy policy fabric-export default-action policy-result reject
 set / routing-policy policy fabric-export statement 10 match prefix prefix-set system
 set / routing-policy policy fabric-export statement 10 action policy-result accept
 set / routing-policy policy fabric-import default-action policy-result accept
+set / network-instance default protocols bgp afi-safi ipv4-unicast admin-state enable
+set / network-instance default protocols bgp afi-safi ipv4-unicast multipath allow-multiple-as true
+set / network-instance default protocols bgp afi-safi ipv4-unicast multipath ebgp maximum-paths 64
 set / network-instance default protocols bgp group fabric admin-state enable
 set / network-instance default protocols bgp group fabric export-policy [ fabric-export ]
 set / network-instance default protocols bgp group fabric import-policy [ fabric-import ]
@@ -531,6 +546,9 @@ set / routing-policy policy fabric-export default-action policy-result reject
 set / routing-policy policy fabric-export statement 10 match prefix prefix-set system
 set / routing-policy policy fabric-export statement 10 action policy-result accept
 set / routing-policy policy fabric-import default-action policy-result accept
+set / network-instance default protocols bgp afi-safi ipv4-unicast admin-state enable
+set / network-instance default protocols bgp afi-safi ipv4-unicast multipath allow-multiple-as true
+set / network-instance default protocols bgp afi-safi ipv4-unicast multipath ebgp maximum-paths 64
 set / network-instance default protocols bgp group fabric admin-state enable
 set / network-instance default protocols bgp group fabric export-policy [ fabric-export ]
 set / network-instance default protocols bgp group fabric import-policy [ fabric-import ]
@@ -607,6 +625,9 @@ set / routing-policy policy fabric-export default-action policy-result reject
 set / routing-policy policy fabric-export statement 10 match prefix prefix-set system
 set / routing-policy policy fabric-export statement 10 action policy-result accept
 set / routing-policy policy fabric-import default-action policy-result accept
+set / network-instance default protocols bgp afi-safi ipv4-unicast admin-state enable
+set / network-instance default protocols bgp afi-safi ipv4-unicast multipath allow-multiple-as true
+set / network-instance default protocols bgp afi-safi ipv4-unicast multipath ebgp maximum-paths 64
 set / network-instance default protocols bgp group fabric admin-state enable
 set / network-instance default protocols bgp group fabric export-policy [ fabric-export ]
 set / network-instance default protocols bgp group fabric import-policy [ fabric-import ]
@@ -683,6 +704,9 @@ set / routing-policy policy fabric-export default-action policy-result reject
 set / routing-policy policy fabric-export statement 10 match prefix prefix-set system
 set / routing-policy policy fabric-export statement 10 action policy-result accept
 set / routing-policy policy fabric-import default-action policy-result accept
+set / network-instance default protocols bgp afi-safi ipv4-unicast admin-state enable
+set / network-instance default protocols bgp afi-safi ipv4-unicast multipath allow-multiple-as true
+set / network-instance default protocols bgp afi-safi ipv4-unicast multipath ebgp maximum-paths 64
 set / network-instance default protocols bgp group fabric admin-state enable
 set / network-instance default protocols bgp group fabric export-policy [ fabric-export ]
 set / network-instance default protocols bgp group fabric import-policy [ fabric-import ]
