@@ -1,1 +1,5 @@
-
+configs/
+lab.clab.yml
+clab-*/
+exports/*
+!exports/README.md
