@@ -40,8 +40,11 @@ echo "Configs:  $cfg"
 python3 fb2clab.py "$cfg" "$topo" --image "$SRL_IMAGE" \
   --out lab.clab.yml --short-names "${extra[@]}"
 
-# Replace any lab already running, then start this one.
-if [[ -f lab.clab.yml ]]; then containerlab destroy -t lab.clab.yml --cleanup >/dev/null 2>&1 || true; fi
+# Stop whatever lab is running, then start this one. --all, not -t lab.clab.yml:
+# that file now describes the NEW lab, so a previous lab built from a different
+# design (or from --example) would be left running, and its switches would block
+# this lab's switch names. A codespace only ever runs one lab.
+containerlab destroy --all --cleanup >/dev/null 2>&1 || true
 containerlab deploy -t lab.clab.yml
 echo
 echo "Lab is up. Log in with:  ssh admin@leaf-01   (no password; if asked: NokiaSrl1!)"
